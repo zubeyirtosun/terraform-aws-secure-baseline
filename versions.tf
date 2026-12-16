@@ -4,6 +4,17 @@
 terraform {
   required_version = ">= 1.17.0"
 
+  # Remote state: the root state lives in S3, not on this machine.
+  # `use_lockfile` turns on the native S3 lock (no DynamoDB table needed).
+  # Backend blocks cannot use variables, so the bucket name is written here as a literal.
+  backend "s3" {
+    bucket       = "secure-baseline-tfstate-61642f6bde022c983a97356a37"
+    key          = "terraform.tfstate"
+    region       = "eu-north-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+
   # Declare the providers this project needs.
   # Terraform downloads them from the registry during `terraform init`.
   required_providers {
