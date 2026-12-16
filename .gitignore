@@ -1,0 +1,45 @@
+# Terraform provider plugins and local cache.
+# `terraform init` recreates this folder; it is large and machine-specific.
+**/.terraform/*
+
+# Terraform state files.
+# State maps code to real resources and can contain secrets.
+# It will move to remote storage (S3 + DynamoDB) in Week 3.
+*.tfstate
+*.tfstate.*
+
+# Temporary lock file during state operations.
+.terraform.tfstate.lock.info
+
+# Saved plan files may contain sensitive values.
+*.tfplan
+tfplan
+plan.out
+
+# Variable value files may contain secrets.
+# Commit a terraform.tfvars.example with fake values instead.
+*.tfvars
+*.tfvars.json
+
+# Local override files are for personal, temporary changes.
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Crash logs.
+crash.log
+crash.*.log
+
+# Local CLI configuration.
+.terraformrc
+terraform.rc
+
+# Editor / OS files (keep only the ones you use).
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Do NOT ignore .terraform.lock.hcl.
+# It pins provider versions and must be committed.
