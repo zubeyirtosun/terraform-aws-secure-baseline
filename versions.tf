@@ -29,5 +29,5 @@ terraform {
 # Region is fixed so every resource goes to Stockholm (eu-north-1).
 # Credentials come from the profile created by `aws login` (no keys in code).
 provider "aws" {
-  region = "eu-north-1"
+  region = var.aws_region
 }

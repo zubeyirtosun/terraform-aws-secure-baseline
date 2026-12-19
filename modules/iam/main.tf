@@ -14,11 +14,11 @@ data "aws_iam_policy_document" "ec2_assume_role" {
 
 # The role an EC2 instance runs with.
 resource "aws_iam_role" "ec2_readonly" {
-  name               = "secure-baseline-ec2-readonly"
+  name               = var.role_name
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
 
   tags = {
-    Project   = "terraform-aws-secure-baseline"
+    Project   = var.project
     ManagedBy = "terraform"
   }
 }
@@ -30,30 +30,30 @@ data "aws_iam_policy_document" "baseline_bucket_readonly" {
     sid       = "ListBaselineBucket"
     effect    = "Allow"
     actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.baseline.arn]
+    resources = [var.bucket_arn]
   }
 
   statement {
     sid       = "ReadBaselineObjects"
     effect    = "Allow"
     actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.baseline.arn}/*"]
+    resources = ["${var.bucket_arn}/*"]
   }
 }
 
 resource "aws_iam_role_policy" "ec2_readonly_s3" {
-  name   = "baseline-bucket-readonly"
+  name   = var.policy_name
   role   = aws_iam_role.ec2_readonly.id
   policy = data.aws_iam_policy_document.baseline_bucket_readonly.json
 }
 
 # Instance profile: the bridge that lets EC2 use the role.
 resource "aws_iam_instance_profile" "ec2_readonly" {
-  name = "secure-baseline-ec2-readonly"
+  name = var.role_name
   role = aws_iam_role.ec2_readonly.name
 
   tags = {
-    Project   = "terraform-aws-secure-baseline"
+    Project   = var.project
     ManagedBy = "terraform"
   }
 }
