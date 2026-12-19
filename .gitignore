@@ -4,7 +4,7 @@
 
 # Terraform state files.
 # State maps code to real resources and can contain secrets.
-# It will move to remote storage (S3 + DynamoDB) in Week 3.
+# The root state lives in S3 with a native S3 lock (Week 3).
 *.tfstate
 *.tfstate.*
 

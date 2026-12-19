@@ -1,6 +1,6 @@
 # Architecture — Secure Baseline VPC
 
-Week 2 baseline in `eu-north-1`. The resources are flat `resource` blocks in `vpc.tf`; they move into a module in Week 4.
+Baseline in `eu-north-1`. The network lives in `modules/network`; the root `main.tf` calls the `network`, `storage` and `iam` modules and exposes their outputs. The diagram shows the network module's resources.
 
 ```mermaid
 flowchart TB
