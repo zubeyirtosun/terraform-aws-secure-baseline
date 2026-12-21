@@ -1,9 +1,13 @@
 # GitHub Actions OIDC: lets the CI plan job assume a read-only role without AWS keys.
 
+# GitHub puts the numeric owner and repository IDs in the OIDC subject claim
+# (immutable format), for example:
+# repo:zubeyirtosun@107881139/terraform-aws-secure-baseline@1498082541:ref:refs/heads/main
+# The plain owner/name form does not match.
 variable "github_repo" {
-  description = "GitHub repository that may assume the CI plan role (owner/name)"
+  description = "GitHub repository that may assume the CI plan role, as owner@id/name@id from the OIDC subject"
   type        = string
-  default     = "zubeyirtosun/terraform-aws-secure-baseline"
+  default     = "zubeyirtosun@107881139/terraform-aws-secure-baseline@1498082541"
 }
 
 # GitHub's OIDC provider. GitHub issues a short-lived token for each workflow run.
