@@ -5,7 +5,7 @@ Step-by-step guide to create, check and remove the baseline in AWS (`eu-north-1`
 ## What this runbook does
 
 - Creates 19 resources: 12 in `modules/network`, 4 in `modules/storage`, 3 in `modules/iam`.
-- Keeps Terraform state in the S3 bucket created by `bootstrap/`. The state bucket is not part of the 19 resources and stays after `destroy`.
+- Keeps Terraform state in the S3 bucket created by `bootstrap/`. The state bucket is not part of the 19 resources and stays after `destroy`, together with the GitHub OIDC provider and the CI role `secure-baseline-ci-plan` (also created by `bootstrap/`).
 - Uses the AWS Free plan credit. Run `destroy` when the lab is done.
 
 ## Before you start
@@ -66,7 +66,7 @@ aws iam list-roles --query "Roles[?starts_with(RoleName, 'secure-baseline-')].Ro
 aws iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, 'secure-baseline-')].InstanceProfileName" --output text
 ```
 
-Expected: one VPC, 4 subnets (public ones with public IP on launch, private ones without), two `secure-baseline-*` buckets (the baseline bucket and the state bucket), one role and one instance profile.
+Expected: one VPC, 4 subnets (public ones with public IP on launch, private ones without), two `secure-baseline-*` buckets (the baseline bucket and the state bucket), two roles (`secure-baseline-ec2-readonly` from the baseline and `secure-baseline-ci-plan` from `bootstrap/`) and one instance profile.
 
 Do not paste ARNs with the account ID into public notes or chat.
 
@@ -78,7 +78,7 @@ terraform destroy
 
 Type `yes` when asked. Expected result: `Destroy complete! Resources: 19 destroyed.`
 
-This removes the baseline bucket with its objects, the VPC and network, and the IAM role, policy and instance profile.
+This removes the baseline bucket with its objects, the VPC and network, and the IAM role, policy and instance profile. The state bucket, the GitHub OIDC provider and the `secure-baseline-ci-plan` role belong to `bootstrap/` and stay.
 
 ## 7. Verify the cleanup
 
@@ -90,7 +90,7 @@ aws iam list-roles --query "Roles[?starts_with(RoleName, 'secure-baseline-')].Ro
 aws iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, 'secure-baseline-')].InstanceProfileName" --output text
 ```
 
-Expected: VPC, subnet and IAM lines are empty. The bucket line shows only the state bucket (`secure-baseline-tfstate-...`). The state object is an empty state:
+Expected: VPC, subnet and instance profile lines are empty. The role line shows only `secure-baseline-ci-plan` (it belongs to `bootstrap/` and stays). The bucket line shows only the state bucket (`secure-baseline-tfstate-...`). The state object is an empty state:
 
 ```bash
 aws s3api list-objects-v2 --bucket <state-bucket-name> --region eu-north-1 --query "Contents[].[Key,Size]" --output text
@@ -105,3 +105,4 @@ Expected: `terraform.tfstate  181`. `terraform state list` is empty.
 - State lock error: another Terraform command is still running, or a lock file stayed in the state bucket. Wait, then run the command again. Never delete the state bucket to fix a lock.
 - The plan shows unexpected changes: do not apply. Read the plan output and compare with the last change.
 - `destroy` fails on the bucket because it is not empty: check that Terraform is removing the baseline bucket, not the state bucket.
+- The CI `plan` job fails at `Sign in to AWS with OIDC` with `Not authorized to perform sts:AssumeRoleWithWebIdentity`: the role trust policy does not match the token `sub`. GitHub writes `sub` with immutable IDs (`repo:owner@owner-id/repo@repo-id:ref:refs/heads/main`). Read the `sub` in the CloudTrail `AssumeRoleWithWebIdentity` event, set `github_repo` in `bootstrap/oidc.tf` to that value and run `terraform apply` in `bootstrap/`.

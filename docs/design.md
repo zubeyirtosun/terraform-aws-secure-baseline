@@ -45,13 +45,26 @@ One page on the main choices, their cost and their trade-offs. Region: `eu-north
 
 **Trade-off:** the state bucket cannot be managed by the root configuration (state would depend on itself). It is created once in `bootstrap/` and stays across lab destroys.
 
+## CI: GitHub Actions with OIDC
+
+- `.github/workflows/terraform.yml` has two jobs: `fmt-validate` (fmt, init without backend, validate; no AWS access) and `plan` (init, plan with the remote state).
+- `plan` signs in with GitHub OIDC (`id-token: write`). GitHub issues a short-lived token for this repository, and AWS STS exchanges it for a temporary role session. No long-lived AWS access keys are stored in GitHub.
+- The OIDC provider and the role `secure-baseline-ci-plan` live in `bootstrap/` and stay across lab destroys. The trust policy accepts only tokens for this repository on `main` or in a pull request. The `sub` condition uses the immutable GitHub owner and repository IDs (`owner@id/repo@id`), so a rename or transfer cannot break or widen it.
+- The role policy is read-only: list and read the state bucket and its objects, and `ec2:DescribeAvailabilityZones` (Terraform reads it during plan). With no lab resources in state, the plan shows the 19 resources to add.
+- If the repository variable `AWS_PLAN_ROLE_ARN` is unset, the `plan` job is skipped and the workflow stays green.
+
+**Why OIDC:** short-lived credentials beat stored access keys. Nothing long-lived sits in repository secrets.
+
+**Trade-off:** `plan` needs read access to the state bucket, so the CI role is a real IAM principal to protect. It cannot change AWS resources.
+
 ## Cost
 
 | Resource | Cost |
 | :--- | :--- |
 | VPC, subnets, internet gateway, route tables, security group | free |
 | IAM role, policy, instance profile | free |
+| GitHub OIDC provider, CI role, Actions on a private repository | free |
 | S3 buckets (empty or a few KB of state) | a few cents at most |
 | NAT gateway, EC2, EKS | not used |
 
-Run `terraform destroy` after every lab. Only the state bucket remains.
+Run `terraform destroy` after every lab. Only the state bucket, the OIDC provider and the CI role remain.

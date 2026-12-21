@@ -1,12 +1,16 @@
 # terraform-aws-secure-baseline
 
+[![Terraform CI](https://github.com/zubeyirtosun/terraform-aws-secure-baseline/actions/workflows/terraform.yml/badge.svg)](https://github.com/zubeyirtosun/terraform-aws-secure-baseline/actions/workflows/terraform.yml)
+
 A learning project that builds a secure AWS baseline with Terraform. It starts with small resources and grows into a small set of reusable modules: network, least-privilege IAM and remote state.
 
 ## Status
 
-Week 4: Terraform repo v1 is done. The baseline is split into three modules (`modules/network`, `modules/storage`, `modules/iam`) and the root only calls them and exposes outputs. Terraform state lives in S3 with a native S3 lock. The full stack was applied, checked in AWS and destroyed in eu-north-1. No lab resources are left running; only the state bucket remains.
+Week 5: GitHub Actions CI is green. The workflow runs `fmt`, `validate` and `plan` on every push and pull request to `main`. The `plan` job signs in with GitHub OIDC and a short-lived read-only role; no AWS keys are stored in GitHub.
 
-> Work in progress. This repository is private until Week 12.
+The baseline is split into three modules (`modules/network`, `modules/storage`, `modules/iam`) and the root only calls them and exposes outputs. Terraform state lives in S3 with a native S3 lock. The full stack was applied, checked in AWS and destroyed in eu-north-1. No lab resources are left running; only the state bucket, the GitHub OIDC provider and the CI role remain.
+
+> Work in progress. This repository is private until Week 12. The CI badge is visible to signed-in users until the repository becomes public.
 
 ## Goals
 
@@ -23,8 +27,9 @@ Week 4: Terraform repo v1 is done. The baseline is split into three modules (`mo
 | 2 | AWS VPC: VPC, public/private subnets, internet gateway, route tables, security groups + architecture diagram | Done |
 | 3 | Least-privilege IAM role; S3 remote state with native S3 lock | Done |
 | 4 | Modules, variables, outputs; usage steps, apply/destroy runbook, design note | Done |
+| 5 | GitHub Actions CI: fmt, validate, plan with GitHub OIDC; green badge | Done |
 
-Later weeks (5–8) add a GitHub Actions CI pipeline with security checks (fmt, validate, plan).
+Later weeks (6–8) add the flagship service and security checks to the pipeline (SAST, SCA, secret scanning, DAST, image scan).
 
 ## Prerequisites
 
@@ -40,8 +45,9 @@ Later weeks (5–8) add a GitHub Actions CI pipeline with security checks (fmt, 
 - `modules/network`: VPC, 2 public and 2 private subnets, internet gateway, public route table, baseline security group (HTTPS outbound only).
 - `modules/storage`: S3 bucket with versioning, AES256 encryption and public access block.
 - `modules/iam`: EC2 read-only role, inline policy for the bucket and instance profile.
-- `bootstrap/`: creates the state bucket once. It is not removed by lab `destroy` runs.
-- `docs/`: architecture diagram and design notes.
+- `.github/workflows/terraform.yml`: CI pipeline with two jobs: `fmt-validate` (no AWS access) and `plan` (GitHub OIDC, read-only role).
+- `bootstrap/`: creates the state bucket, the GitHub OIDC provider and the read-only `secure-baseline-ci-plan` role once. None of them are removed by lab `destroy` runs.
+- `docs/`: architecture diagram, design notes and the apply/destroy runbook.
 
 ## Cost and safety
 
@@ -83,6 +89,6 @@ Later weeks (5–8) add a GitHub Actions CI pipeline with security checks (fmt, 
    terraform destroy
    ```
 
-   `terraform destroy` removes the 19 resources. The state bucket (`secure-baseline-tfstate-...`) and its `terraform.tfstate` object stay, so the next run starts from the same state.
+   `terraform destroy` removes the 19 resources. The state bucket (`secure-baseline-tfstate-...`) with its `terraform.tfstate` object, the GitHub OIDC provider and the `secure-baseline-ci-plan` role stay, so the next run starts from the same state.
 
 See `docs/runbook.md` for the full apply/destroy steps and `docs/design.md` for the design decisions.
